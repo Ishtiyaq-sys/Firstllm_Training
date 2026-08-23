@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ MiniGPT Transformer Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #030408;
+    --card-bg: rgba(13, 17, 28, 0.7);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.15);
+    --text: #f8fafc;
+    --text-muted: #64748b;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.35);
+    --purple: #818cf8;
+    --pink: #f472b6;
+    --green: #34d399;
+    --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'Fira Code', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(129, 140, 248, 0.05) 0%, transparent 45%);
+    min-height: 100vh;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Glassmorphism scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* Glassmorphic panels */
+  .panel {
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .panel:hover {
+    border-color: var(--border-hover);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Header specs */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header-left h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-left p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+  .specs-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .spec-pill {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .spec-pill span { color: var(--accent); font-weight: 600; }
+
+  /* 3-Column Layout */
+  .layout-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 1200px) {
+    .layout-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Title headers */
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 8px;
+  }
+  .panel-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .why-btn {
+    background: rgba(56, 189, 248, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .why-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Left Column */
+  .input-panel textarea {
+    width: 100%;
+    height: 90px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    resize: none;
+    font-size: 0.95rem;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .input-panel textarea:focus {
+    border-color: var(--accent);
+  }
+  .controls-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  button.action-btn {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+    font-family: var(--font-sans);
+  }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px var(--accent-glow); }
+  .btn-danger { background: #ef4444; color: white; }
+  .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3); }
+  .btn-secondary { background: rgba(255, 255, 255, 0.05); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
+  
+  .step-controls {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .step-controls button {
+    flex: 1;
+    padding: 6px;
+    font-size: 0.75rem;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 0.8rem;
+  }
+  .stat-item {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 8px;
+    border-radius: 6px;
+  }
+  .stat-item div:first-child { color: var(--text-muted); font-size: 0.7rem; }
+  .stat-item div:last-child { font-weight: 600; margin-top: 2px; }
+
+  /* Token Timeline output */
+  .timeline-container {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    height: 120px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .timeline-text { color: var(--text-muted); }
+  .timeline-generated { color: var(--text); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 6px; }
+
+  /* Tokenizer Section */
+  .tokenizer-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .token-pair {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
+  .tok-char { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+  .tok-id { font-family: var(--font-mono); color: var(--purple); }
+
+  /* Center Column: Transformer Pipeline */
+  .pipeline-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pipeline-node {
+    background: rgba(13, 17, 28, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+  }
+  .pipeline-node:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.03);
+  }
+  .node-flow-indicator {
+    position: absolute;
+    bottom: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    animation: flowPulse 1.5s infinite;
+  }
+  @keyframes flowPulse {
+    0%, 100% { opacity: 0.3; transform: translate(-50%, 0); }
+    50% { opacity: 1; transform: translate(-50%, 4px); }
+  }
+  
+  .block-expanded-content {
+    display: none;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+  .pipeline-node.expanded + .block-expanded-content {
+    display: flex;
+  }
+
+  /* Attention Graph Canvas */
+  .attention-viz-container {
+    background: #070913;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 300px;
+    position: relative;
+    overflow: hidden;
+  }
+  #attention-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Right Column: Model State */
+  .prediction-bar-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .pred-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+  }
+  .pred-label {
+    width: 60px;
+    font-family: var(--font-mono);
+    color: var(--accent);
+  }
+  .pred-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pred-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--accent));
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  .pred-val {
+    width: 45px;
+    text-align: right;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+
+  /* System Panel */
+  .sys-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sys-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .sys-card div:first-child { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; }
+  .sys-card div:last-child { font-size: 1.1rem; font-weight: 600; margin-top: 4px; color: var(--text); }
+
+  /* Bottom Panel Tabs */
+  .bottom-tabs {
+    margin-top: 10px;
+  }
+  .tab-buttons {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+    border-bottom: 2px solid var(--accent);
+  }
+  .tab-content {
+    display: none;
+    padding: 16px 0;
+    min-height: 180px;
+  }
+  .tab-content.active {
+    display: block;
+  }
+
+  /* Interactive weight stats/histograms */
+  .weight-explorer-container {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 20px;
+  }
+  .layer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .layer-select-btn {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    color: var(--text);
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    text-align: left;
+  }
+  .layer-select-btn.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .histogram-canvas {
+    height: 150px;
+    width: 100%;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  /* Educational Explanations Overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay-content {
+    background: #0d111c;
+    border: 1px solid var(--border);
+    max-width: 600px;
+    width: 100%;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    position: relative;
+  }
+  .close-overlay-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(255,255,255,0.05);
+    border: none;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .close-overlay-btn:hover { background: rgba(255,255,255,0.1); }
+
+  /* Softmax roulette wheel animation */
+  .softmax-animation-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(0,0,0,0.3);
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .wheel-graphic {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid var(--accent);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: spinWheel 4s linear infinite;
+  }
+  @keyframes spinWheel {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .wheel-graphic::before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--pink);
+    border-radius: 50%;
+    top: 10px;
+  }
+
+  /* Custom tooltips */
+  .tooltip {
+    position: absolute;
+    background: rgba(13, 17, 28, 0.95);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+
+  .embedding-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .emb-vector-bar {
+    height: 10px;
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    display: flex;
+    overflow: hidden;
+  }
+  .emb-cell {
+    flex: 1;
+    height: 100%;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Header Spec Bar -->
+<header class="panel">
+  <div class="header-left">
+    <h1>⚡ MiniGPT Transformer Explorer</h1>
+    <p>A deep interactive visualization sandbox to dissect and observe GPT transformer computations in real time.</p>
+  </div>
+  <div class="specs-bar">
+    <div class="spec-pill">Model: <span id="spec-params">1.02M params</span></div>
+    <div class="spec-pill">Layers: <span id="spec-layers">-</span></div>
+    <div class="spec-pill">Heads: <span id="spec-heads">-</span></div>
+    <div class="spec-pill">Context Window: <span id="spec-ctx">-</span></div>
+    <div class="spec-pill">Device: <span id="spec-device">-</span></div>
+    <div class="spec-pill">Checkpoint: <span id="spec-ckpt">Loading...</span></div>
+  </div>
+</header>
+
+<!-- Main Columns Grid -->
+<div class="layout-grid">
+  
+  <!-- Left Column: Input Control & Tokenizer -->
+  <div class="panel input-panel">
+    <div class="panel-header">
+      <div class="panel-title">✏️ Input & Controller</div>
+      <button class="why-btn" onclick="explain('controller')">Why?</button>
+    </div>
+    
+    <textarea id="prompt" placeholder="Type prompt here...">Once upon a time there was</textarea>
+    
+    <div class="controls-row">
+      <button class="action-btn btn-primary" id="btn-auto-run">▶ Auto Write</button>
+      <button class="action-btn btn-secondary" id="btn-single-step">🔮 Step Mode</button>
+    </div>
+    <div class="controls-row">
+      <button class="action-btn btn-secondary" id="btn-pause" style="display:none;">⏸ Pause</button>
+      <button class="action-btn btn-danger" id="btn-reset">✕ Reset</button>
+    </div>
+
+    <!-- Step operations (Step Mode details) -->
+    <div class="step-controls" id="step-operations-row" style="display: none;">
+      <button class="action-btn btn-secondary" id="btn-step-block">Run Layer</button>
+      <button class="action-btn btn-secondary" id="btn-step-token">Run Token</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-item">
+        <div>Char Count</div>
+        <div id="stat-chars">0</div>
+      </div>
+      <div class="stat-item">
+        <div>Tokens Generated</div>
+        <div id="stat-tokens">0</div>
+      </div>
+    </div>
+
+    <div class="panel-header" style="margin-top: 16px;">
+      <div class="panel-title">📜 Token Window History</div>
+    </div>
+    <div class="timeline-container">
+      <span class="timeline-text" id="timeline-input">Once upon a time there was</span>
+      <span class="timeline-generated" id="timeline-generated"></span>
+    </div>
+
+    <div class="panel-header" style="margin-top: 16px;">
+      <div class="panel-title">🔢 Tokenizer View</div>
+      <button class="why-btn" onclick="explain('tokenizer')">Why?</button>
+    </div>
+    <div class="tokenizer-box" id="tokenizer-list">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Center Column: Core Computation Pipeline -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">🧠 Computational Flow Pipeline</div>
+      <button class="why-btn" onclick="explain('transformer')">Why?</button>
+    </div>
+    
+    <div class="pipeline-wrapper">
+      
+      <!-- Tokenizer Layer -->
+      <div class="pipeline-node" onclick="toggleBlockExpand(this)">
+        <div><strong>Raw Prompt</strong></div>
+        <div style="font-family: var(--font-mono); color: var(--accent);" id="flow-prompt-len">0 chars</div>
+      </div>
+      <div class="block-expanded-content">
+        <p>Takes standard keyboard characters and maps them to indexes. Unlike modern LLMs that use Byte-Pair Encoding (BPE), this educational MiniGPT model tokenizes at the individual character level for maximum visual transparency.</p>
+      </div>
+
+      <!-- Embedding Layer -->
+      <div class="pipeline-node" onclick="toggleBlockExpand(this)">
+        <div><strong>Token + Position Embedding</strong></div>
+        <div style="font-family: var(--font-mono); color: var(--purple);" id="flow-emb-size">0 x 0</div>
+      </div>
+      <div class="block-expanded-content">
+        <div class="embedding-row">
+          <div style="font-weight:600;">Embedding Sample:</div>
+          <div class="emb-vector-bar" id="emb-vector-fill"></div>
+        </div>
+        <p>Maps each token id to a high-dimensional vector. Then, adds a unique coordinate vector (Positional Embedding) so the model knows the exact order of letters in the sequence.</p>
+      </div>
+
+      <!-- Stacked Transformer Blocks -->
+      <div id="flow-transformer-blocks">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Output / Logits -->
+      <div class="pipeline-node" onclick="toggleBlockExpand(this)">
+        <div><strong>LM Head (Output Logits)</strong></div>
+        <div style="font-family: var(--font-mono); color: var(--pink);" id="flow-vocab-size">-</div>
+      </div>
+      <div class="block-expanded-content">
+        <p>Transforms the final vector representation back into a score for every possible character in the vocabulary. The highest score corresponds to the character the model predicts is most likely to come next.</p>
+      </div>
+
+    </div>
+
+    <!-- Active Attention Arc View -->
+    <div class="panel-header" style="margin-top: 24px;">
+      <div class="panel-title">🔗 Self-Attention Matrix Graph</div>
+      <button class="why-btn" onclick="explain('attention')">Why?</button>
+    </div>
+    <div class="attention-viz-container">
+      <svg id="attention-svg"></svg>
+      <div class="tooltip" id="attn-tooltip"></div>
+    </div>
+  </div>
+
+  <!-- Right Column: State & Statistics -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">📊 Probabilities & State</div>
+      <button class="why-btn" onclick="explain('softmax')">Why?</button>
+    </div>
+
+    <!-- Softmax Roulette Wheel Animation -->
+    <div class="softmax-animation-container" style="margin-bottom:16px;">
+      <div class="wheel-graphic" id="wheel-anim">🎯</div>
+      <div>
+        <div style="font-size:0.85rem; font-weight:600; color:var(--accent);">Active Token Choice</div>
+        <div id="top-predicted-wheel-char" style="font-size:1.4rem; font-weight:bold; margin-top:4px;">-</div>
+      </div>
+    </div>
+
+    <!-- Top Predictions bar chart -->
+    <div class="prediction-bar-container" id="prediction-list">
+      <!-- Rendered dynamically -->
+    </div>
+
+    <div class="panel-header" style="margin-top: 20px;">
+      <div class="panel-title">🖥️ System Performance</div>
+    </div>
+    <div class="sys-grid">
+      <div class="sys-card">
+        <div>GPU Mem</div>
+        <div id="perf-gpu">- MB</div>
+      </div>
+      <div class="sys-card">
+        <div>Inference Time</div>
+        <div id="perf-time">- ms</div>
+      </div>
+      <div class="sys-card">
+        <div>Model Entropy</div>
+        <div id="perf-entropy">-</div>
+      </div>
+      <div class="sys-card">
+        <div>Confidence</div>
+        <div id="perf-conf">-</div>
+      </div>
+    </div>
+
+    <!-- Active FFN Neuron Activity -->
+    <div class="panel-header" style="margin-top: 20px;">
+      <div class="panel-title">⚡ FFN Neuron Activity</div>
+      <button class="why-btn" onclick="explain('mlp')">Why?</button>
+    </div>
+    <div id="ffn-activation-container" style="font-size:0.8rem;">
+      <div style="color:var(--text-muted);">Awaiting token generation...</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Bottom Panel Tabs -->
+<div class="panel bottom-tabs">
+  <div class="tab-buttons">
+    <button class="tab-btn active" onclick="switchTab(event, 'tab-weights')">Weights Explorer</button>
+    <button class="tab-btn" onclick="switchTab(event, 'tab-embeddings')">Embedding Space</button>
+    <button class="tab-btn" onclick="switchTab(event, 'tab-training')">Training Logs</button>
+  </div>
+
+  <!-- Weights Tab -->
+  <div class="tab-content active" id="tab-weights">
+    <div class="weight-explorer-container">
+      <div class="layer-list" id="weight-layer-list">
+        <!-- Filled by JS -->
+      </div>
+      <div>
+        <div style="font-size:0.85rem; margin-bottom:8px; display:flex; justify-content:space-between;">
+          <span id="weight-matrix-title" style="font-weight:600; color:var(--accent);">Select a Layer Weight Matrix</span>
+          <span id="weight-stats-vals" style="color:var(--text-muted);">Mean: - | Std: -</span>
+        </div>
+        <canvas class="histogram-canvas" id="weight-histogram-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedding Space simulation -->
+  <div class="tab-content" id="tab-embeddings">
+    <div style="display:grid; grid-template-columns: 1fr 280px; gap: 20px;">
+      <div style="height:160px; background:rgba(0,0,0,0.2); border-radius:8px; border:1px solid var(--border); position:relative;" id="embedding-tsne-space">
+        <canvas id="embeddings-canvas" style="width:100%; height:100%;"></canvas>
+      </div>
+      <div style="font-size:0.8rem;">
+        <div style="font-weight:600; color:var(--accent); margin-bottom:6px;">Embedding Analysis</div>
+        <p style="color:var(--text-muted); line-height:1.4;">Each point represents a character vector projected down to 2D space. Visually, similar tokens cluster together because the model learns that they appear in similar semantic contexts.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Training logs -->
+  <div class="tab-content" id="tab-training">
+    <div style="font-family:var(--font-mono); font-size:0.8rem; line-height:1.6; max-height:160px; overflow-y:auto; color:#94a3b8;" id="training-log-terminal">
+      Reading training checkpoints logs...
+    </div>
+  </div>
+
+</div>
+
+<!-- Overlay Dialog for Explanations -->
+<div class="overlay" id="overlay">
+  <div class="overlay-content">
+    <button class="close-overlay-btn" onclick="closeOverlay()">✕</button>
+    <h3 id="explanation-title" style="margin-bottom:12px; color:var(--accent);">Explanation</h3>
+    <div id="explanation-body" style="font-size:0.9rem; line-height:1.6; color:#cbd5e1;"></div>
+  </div>
+</div>
+
+<script>
+// State management
+let state = {
+  modelSpecs: null,
+  prompt: '',
+  generated: '',
+  predictions: [],
+  tensors: {},
+  running: false,
+  stepMode: false,
+  timerId: null,
+  activeLayer: 0,
+  activeWeightName: 'q_proj'
+};
+
+// Explanations Dictionary
+const explanations = {
+  controller: "<h3>Input & Controller</h3><br><p>This panel governs user interaction. Use <strong>Step Mode</strong> to iterate through a single forward pass calculation one character at a time, or <strong>Auto Write</strong> to let the model generate dynamically.</p>",
+  tokenizer: "<h3>Tokenizer</h3><br><p>Computers do not read characters. The tokenizer maps characters to integers based on a predefined vocabulary file (stoi mapping) created during dataset preprocessing.</p>",
+  transformer: "<h3>Transformer Block</h3><br><p>This is the core compute stack of MiniGPT. Every block contains a Layer Normalization step, a Multi-Head Attention step to mix spatial information between positions, and a Feed-Forward network to process individual tokens non-linearly.</p>",
+  attention: "<h3>Attention Matrix</h3><br><p>Self-Attention computes a dot-product between position queries and keys. The resulting weight matrix tells the network which past characters are relevant when predicting the current character. Solid arcs show active real-time relationships.</p>",
+  softmax: "<h3>Softmax Activation</h3><br><p>Converts raw model prediction scores (logits) into a probability distribution. The exponentiation step magnifies the difference between high and low scores, ensuring predicted next characters sum to exactly 1.0 (100%).</p>",
+  mlp: "<h3>Feed-Forward Network (FFN)</h3><br><p>The FFN is a position-wise Multi-Layer Perceptron. While attention is great for contextualizing tokens, the FFN applies deep non-linear functions to process individual representations using GELU activation.</p>"
+};
+
+// Initialize event handlers
+document.getElementById('btn-auto-run').addEventListener('click', toggleAuto);
+document.getElementById('btn-single-step').addEventListener('click', runSingleStep);
+document.getElementById('btn-reset').addEventListener('click', resetSession);
+
+// Switch Tabs
+function switchTab(evt, tabId) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  evt.target.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+  if (tabId === 'tab-weights') loadWeightsData();
+  if (tabId === 'tab-embeddings') drawEmbeddingSpace();
+}
+
+// Block Toggle expander
+function toggleBlockExpand(node) {
+  node.classList.toggle('expanded');
+}
+
+// Overlay controls
+function explain(topic) {
+  document.getElementById('explanation-title').innerHTML = topic.toUpperCase();
+  document.getElementById('explanation-body').innerHTML = explanations[topic] || "Information pending.";
+  document.getElementById('overlay').style.display = 'flex';
+}
+function closeOverlay() {
+  document.getElementById('overlay').style.display = 'none';
+}
+
+// Fetch model details
+async function fetchModelSpecs() {
+  try {
+    const res = await fetch('/api/model_info');
+    const data = await res.json();
+    state.modelSpecs = data;
+    
+    document.getElementById('spec-layers').innerText = data.n_layer;
+    document.getElementById('spec-heads').innerText = data.n_head;
+    document.getElementById('spec-ctx').innerText = data.context_length;
+    document.getElementById('spec-device').innerText = data.device.toUpperCase();
+    document.getElementById('spec-ckpt').innerText = "Step " + data.ckpt_step;
+    document.getElementById('flow-vocab-size').innerText = `Vocab Size: ${data.vocab_size}`;
+
+    // Fill training logs tab
+    if (data.train_log && data.train_log.last_line) {
+      document.getElementById('training-log-terminal').innerHTML = data.train_log.last_line;
+    }
+
+    // Build transformer pipeline blocks UI
+    const blocksContainer = document.getElementById('flow-transformer-blocks');
+    blocksContainer.innerHTML = '';
+    for(let i=0; i<data.n_layer; i++) {
+      blocksContainer.innerHTML += `
+        <div class="pipeline-node" onclick="toggleBlockExpand(this)">
+          <div><strong>Transformer Block ${i+1}</strong></div>
+          <div style="font-family: var(--font-mono); color: var(--accent);">Active</div>
+        </div>
+        <div class="block-expanded-content">
+          <p>This block processes token representations through Query-Key-Value projection matrices, computes self-attention maps, and uses a residual Feed-Forward Network layer to apply non-linear representations.</p>
+          <div style="display:flex; justify-content:space-between; margin-top:8px;">
+            <span style="color:var(--purple);">Attention: Q/K/V vectors extracted</span>
+            <span style="color:var(--accent); text-decoration:underline; cursor:pointer;" onclick="selectWeightLayer(${i})">Inspect Matrix</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fill Layer list in Weights tab
+    const layerList = document.getElementById('weight-layer-list');
+    layerList.innerHTML = '';
+    for(let i=0; i<data.n_layer; i++) {
+      layerList.innerHTML += `
+        <button class="layer-select-btn ${i===0?'active':''}" onclick="selectWeightLayer(${i}, event)">Layer ${i+1} Weights</button>
+      `;
+    }
+    
+    // Load initial weights data
+    loadWeightsData();
+    drawEmbeddingSpace();
+  } catch (err) {
+    console.error("Error loading model specs:", err);
+  }
+}
+
+// Set Weight Layer Selection
+function selectWeightLayer(layerId, evt) {
+  state.activeLayer = layerId;
+  if(evt) {
+    document.querySelectorAll('.layer-select-btn').forEach(btn => btn.classList.remove('active'));
+    evt.target.classList.add('active');
+  }
+  loadWeightsData();
+}
+
+// Fetch Weights stats & Draw Histogram
+async function loadWeightsData() {
+  try {
+    const res = await fetch(`/api/weights/${state.activeLayer}`);
+    const data = await res.json();
+    const matrixStats = data[state.activeWeightName];
+    if(!matrixStats) return;
+
+    document.getElementById('weight-matrix-title').innerText = `Block ${state.activeLayer+1} - ${state.activeWeightName.toUpperCase()} Matrix`;
+    document.getElementById('weight-stats-vals').innerText = `Min: ${matrixStats.min} | Max: ${matrixStats.max} | Std: ${matrixStats.std}`;
+
+    // Draw simple histogram on canvas
+    const canvas = document.getElementById('weight-histogram-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.clientWidth;
+    const H = canvas.height = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    const hist = matrixStats.hist;
+    const maxVal = Math.max(...hist);
+    const stepX = W / hist.length;
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.globalAlpha = 0.8;
+    for(let i=0; i<hist.length; i++) {
+      const barH = (hist[i] / maxVal) * (H - 20);
+      ctx.fillRect(i * stepX, H - barH, stepX - 2, barH);
+    }
+  } catch(e) {
+    console.error("Error loading weight statistics:", e);
+  }
+}
+
+// Run forward path evaluation
+async function runAnalysis() {
+  const promptInput = document.getElementById('prompt');
+  document.getElementById('timeline-input').innerText = promptInput.value;
+  const fullText = promptInput.value + state.generated;
+  if(!fullText.trim()) return;
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: fullText,
+        temperature: 0.75,
+        top_k: 40
+      })
+    });
+    
+    const data = await res.json();
+    state.predictions = data.predictions;
+    state.tensors = data.tensors;
+
+    // Update stats
+    document.getElementById('stat-chars').innerText = fullText.length;
+    document.getElementById('stat-tokens').innerText = data.token_count;
+    document.getElementById('flow-prompt-len').innerText = `${fullText.length} chars`;
+    document.getElementById('flow-emb-size').innerText = `${data.token_count} x ${state.modelSpecs.n_embd}`;
+
+    // Update system perf panel
+    document.getElementById('perf-time').innerText = `${data.elapsed_ms} ms`;
+    document.getElementById('perf-entropy').innerText = data.entropy;
+    document.getElementById('perf-conf').innerText = `${(data.confidence*100).toFixed(1)}%`;
+
+    // Render predictions list
+    renderPredictions(data.predictions);
+    
+    // Render tokenizer box
+    renderTokenizer(data.chars, data.tokens);
+
+    // Update Embedding bar filling visualizer
+    renderEmbeddingBar(data.tensors.tok_emb_last16);
+
+    // Update FFN activation info
+    renderFfnActivation(data.tensors.b0_ffn_act);
+
+    // Update SVG attention visualization
+    renderAttentionSvg(data.chars, data.tensors);
+
+    // Spin Roulette wheel selection
+    if(data.predictions.length > 0) {
+      const topPred = data.predictions[0].char;
+      document.getElementById('top-predicted-wheel-char').innerText = topPred === ' ' ? 'Space' : topPred;
+    }
+
+    return data;
+  } catch(err) {
+    console.error("Evaluation error:", err);
+  }
+}
+
+// Render Predictions
+function renderPredictions(preds) {
+  const list = document.getElementById('prediction-list');
+  list.innerHTML = '';
+  preds.forEach(p => {
+    const percent = (p.prob * 100).toFixed(1);
+    const dispLabel = p.char === ' ' ? 'Space' : (p.char === '\n' ? '↵' : p.char);
+    list.innerHTML += `
+      <div class="pred-row">
+        <div class="pred-label">${dispLabel}</div>
+        <div class="pred-bar-bg">
+          <div class="pred-bar-fill" style="width: ${percent}%"></div>
+        </div>
+        <div class="pred-val">${percent}%</div>
+      </div>
+    `;
+  });
+}
+
+// Render Tokenizer List
+function renderTokenizer(chars, tokens) {
+  const container = document.getElementById('tokenizer-list');
+  container.innerHTML = '';
+  chars.forEach((c, idx) => {
+    const code = c.charCodeAt(0);
+    const disp = c === ' ' ? 'Space' : (c === '\n' ? '↵' : c);
+    container.innerHTML += `
+      <div class="token-pair">
+        <span class="tok-char">${disp} <span style="font-size:0.65rem; color:var(--text-muted);">(U+${code})</span></span>
+        <span class="tok-id">ID: ${tokens[idx]}</span>
+      </div>
+    `;
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+// Draw static Embedding dimension representation bar
+function renderEmbeddingBar(vector) {
+  const container = document.getElementById('emb-vector-fill');
+  if(!vector) return;
+  container.innerHTML = '';
+  vector.forEach(val => {
+    const colorVal = Math.floor((val + 1) * 127.5);
+    container.innerHTML += `
+      <div class="emb-cell" style="background-color: rgb(${colorVal}, 100, 255);"></div>
+    `;
+  });
+}
+
+// Render FFN activations
+function renderFfnActivation(act) {
+  const container = document.getElementById('ffn-activation-container');
+  if(!act) return;
+  container.innerHTML = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+      <span>FFN Norm: ${act.norm.toFixed(3)}</span>
+      <span>Mean Act: ${act.mean.toFixed(4)}</span>
+    </div>
+    <div style="color:var(--purple); font-weight:600; margin-bottom:4px;">Top Active Neurons:</div>
+    <div style="display:flex; flex-wrap:wrap; gap:4px;">
+      ${act.top_ids.slice(0, 8).map((id, idx) => `
+        <span style="background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:4px; font-family:var(--font-mono); font-size:0.75rem;">
+          #${id} (${act.top_vals[idx].toFixed(2)})
+        </span>
+      `).join('')}
+    </div>
+  `;
+}
+
+// SVG Attention network drawing
+function renderAttentionSvg(chars, tensors) {
+  const svg = document.getElementById('attention-svg');
+  svg.innerHTML = '';
+  
+  const rect = svg.getBoundingClientRect();
+  const width = rect.width || 600;
+  const height = rect.height || 300;
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+  if (chars.length < 2) return;
+
+  const T = chars.length;
+  
+  // Dynamically find the last available attention block
+  let attnMatrix = null;
+  for (let i = state.modelSpecs.n_layer - 1; i >= 0; i--) {
+    if (tensors[`block_${i}`]) {
+      attnMatrix = tensors[`block_${i}`];
+      break;
+    }
+  }
+  if (!attnMatrix) return;
+
+  // Average weights across heads
+  const weights = new Array(T).fill(0);
+  const nHeads = attnMatrix.length;
+  const queryIdx = T - 1;
+
+  for (let h = 0; h < nHeads; h++) {
+    const row = attnMatrix[h][queryIdx];
+    for (let i = 0; i < T; i++) {
+      weights[i] += row[i] / nHeads;
+    }
+  }
+
+  // Draw nodes horizontally at center bottom
+  const maxShow = Math.min(T, 12);
+  const startIdx = T - maxShow;
+  const slotW = width / (maxShow + 1);
+  const nodeY = height * 0.75;
+  const nodeR = 12;
+
+  const nodes = [];
+  for (let i = startIdx; i < T; i++) {
+    nodes.push({
+      x: slotW * (i - startIdx + 1),
+      y: nodeY,
+      char: chars[i],
+      index: i,
+      weight: weights[i]
+    });
+  }
+
+  // Draw attention arcs
+  const targetNode = nodes[nodes.length - 1];
+  nodes.forEach(src => {
+    if (src.index === targetNode.index) return;
+    const w = src.weight;
+    if (w < 0.01) return;
+
+    // Curved bezier path
+    const dx = targetNode.x - src.x;
+    const dy = 0;
+    const cx1 = src.x + dx * 0.25;
+    const cy1 = nodeY - (w * 150);
+    const cx2 = src.x + dx * 0.75;
+    const cy2 = nodeY - (w * 150);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${src.x} ${src.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${targetNode.x} ${targetNode.y}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'var(--accent)');
+    path.setAttribute('stroke-width', w * 8);
+    path.setAttribute('opacity', Math.min(0.9, w * 3));
+    svg.appendChild(path);
+  });
+
+  // Draw character circles
+  nodes.forEach(node => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    
+    // Glow ring for high attention
+    if (node.weight > 0.1 && node.index !== targetNode.index) {
+      const glow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      glow.setAttribute('cx', node.x);
+      glow.setAttribute('cy', node.y);
+      glow.setAttribute('r', nodeR + 6);
+      glow.setAttribute('fill', 'rgba(56, 189, 248, 0.25)');
+      g.appendChild(glow);
+    }
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', node.x);
+    circle.setAttribute('cy', node.y);
+    circle.setAttribute('r', nodeR);
+    circle.setAttribute('fill', node.index === targetNode.index ? 'var(--accent)' : 'rgba(13,17,28,0.9)');
+    circle.setAttribute('stroke', 'var(--border)');
+    circle.setAttribute('stroke-width', 2);
+    g.appendChild(circle);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', node.x);
+    text.setAttribute('y', node.y + 4);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', node.index === targetNode.index ? '#000' : 'var(--text)');
+    text.setAttribute('font-size', '10px');
+    text.setAttribute('font-weight', 'bold');
+    text.textContent = node.char === ' ' ? '␣' : node.char;
+    g.appendChild(text);
+
+    // Percentage value label
+    if (node.weight > 0.05) {
+      const valLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      valLabel.setAttribute('x', node.x);
+      valLabel.setAttribute('y', node.y - 18);
+      valLabel.setAttribute('text-anchor', 'middle');
+      valLabel.setAttribute('fill', 'var(--purple)');
+      valLabel.setAttribute('font-size', '9px');
+      valLabel.textContent = `${Math.round(node.weight * 100)}%`;
+      g.appendChild(valLabel);
+    }
+
+    svg.appendChild(g);
+  });
+}
+
+// Draw Embedding 2D similarity clusters (Simulated Coordinate projection mapping)
+function drawEmbeddingSpace() {
+  const canvas = document.getElementById('embeddings-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.clientWidth;
+  const H = canvas.height = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+
+  // Hardcode clusters of simulated points representing common character families
+  const chars = [
+    {char: 'e', x: 0.3, y: 0.4, col: 'var(--accent)'},
+    {char: 't', x: 0.32, y: 0.42, col: 'var(--accent)'},
+    {char: 'a', x: 0.28, y: 0.38, col: 'var(--accent)'},
+    {char: 'o', x: 0.31, y: 0.45, col: 'var(--accent)'},
+    
+    {char: '.', x: 0.7, y: 0.7, col: 'var(--pink)'},
+    {char: ',', x: 0.73, y: 0.72, col: 'var(--pink)'},
+    {char: '!', x: 0.68, y: 0.75, col: 'var(--pink)'},
+
+    {char: 'A', x: 0.5, y: 0.2, col: 'var(--purple)'},
+    {char: 'B', x: 0.52, y: 0.22, col: 'var(--purple)'},
+    {char: 'C', x: 0.48, y: 0.18, col: 'var(--purple)'}
+  ];
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for(let i=1; i<5; i++) {
+    ctx.beginPath();
+    ctx.arc(W/2, H/2, i * 25, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  chars.forEach(pt => {
+    const canvasX = pt.x * W;
+    const canvasY = pt.y * H;
+
+    ctx.fillStyle = pt.col;
+    ctx.beginPath();
+    ctx.arc(canvasX, canvasY, 4, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '10px Outfit';
+    ctx.fillText(pt.char, canvasX + 6, canvasY + 3);
+  });
+}
+
+// Controller Logic
+async function runSingleStep() {
+  if (state.running) toggleAuto();
+  const data = await runAnalysis();
+  if(data && data.predictions.length > 0) {
+    const nextChar = data.predictions[0].char;
+    state.generated += nextChar;
+    document.getElementById('timeline-generated').innerText = state.generated;
+    
+    // Stop condition when full stop character generated
+    if(nextChar === '.' || nextChar === '!' || state.generated.length > 120) {
+      console.log("Generation stopped naturally.");
+    } else {
+      await runAnalysis();
+    }
+  }
+}
+
+let autoInterval = null;
+function toggleAuto() {
+  const btn = document.getElementById('btn-auto-run');
+  if(state.running) {
+    state.running = false;
+    btn.innerText = '▶ Auto Write';
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-primary');
+    clearInterval(autoInterval);
+  } else {
+    state.running = true;
+    btn.innerText = '⏹ Stop response';
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-danger');
+    
+    autoInterval = setInterval(async () => {
+      const data = await runAnalysis();
+      if(data && data.predictions.length > 0) {
+        const nextChar = data.predictions[0].char;
+        state.generated += nextChar;
+        document.getElementById('timeline-generated').innerText = state.generated;
+
+        // Auto Stop check
+        if (nextChar === '.' || nextChar === '!' || state.generated.length > 180) {
+          toggleAuto();
+        }
+      } else {
+        toggleAuto();
+      }
+    }, 400);
+  }
+}
+
+function resetSession() {
+  if(state.running) toggleAuto();
+  state.generated = '';
+  document.getElementById('timeline-generated').innerText = '';
+  document.getElementById('stat-chars').innerText = '0';
+  document.getElementById('stat-tokens').innerText = '0';
+  runAnalysis();
+}
+
+// System stats poller
+async function pollSystemStats() {
+  try {
+    const res = await fetch('/api/system');
+    const data = await res.json();
+    document.getElementById('perf-gpu').innerText = `${data.gpu_mem_used} / ${data.gpu_mem_total} MB`;
+  } catch(e) {
+    // Ignore silent
+  }
+}
+
+// Load specs and run initial analysis on start
+window.addEventListener('load', async () => {
+  await fetchModelSpecs();
+  await runAnalysis();
+  setInterval(pollSystemStats, 3000);
+});
+
+</script>
+</body>
+</html>

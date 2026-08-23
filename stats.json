@@ -1,0 +1,99 @@
+{
+  "config": {
+    "sources": [
+      "gutenberg"
+    ],
+    "max_docs_per_source": null,
+    "gutenberg_ids": [
+      1342,
+      84,
+      11,
+      1661,
+      98,
+      2701,
+      76,
+      1080,
+      46,
+      345,
+      174,
+      2600,
+      1400,
+      5200,
+      43
+    ],
+    "min_doc_chars": 200,
+    "max_doc_chars": 200000,
+    "target_language": "en",
+    "language_filter_enabled": false,
+    "quality_filter_enabled": false,
+    "dedup_enabled": true,
+    "near_dedup_enabled": true,
+    "val_ratio": 0.1,
+    "test_ratio": 0.0,
+    "seed": 1337,
+    "tokenizer_type": "char",
+    "bpe_vocab_size": 8000,
+    "output_dir": ".",
+    "cache_dir": "./data/_raw_cache"
+  },
+  "corpus_stats": {
+    "all": {
+      "num_documents": 15,
+      "total_characters": 10296082,
+      "total_words": 1860790,
+      "documents_per_source": {
+        "gutenberg": 15
+      },
+      "avg_doc_length_chars": 686405.47,
+      "median_doc_length_chars": 561853,
+      "min_doc_length_chars": 19492,
+      "max_doc_length_chars": 3204460
+    },
+    "train": {
+      "num_documents": 14,
+      "total_characters": 9455317,
+      "total_words": 1699469,
+      "documents_per_source": {
+        "gutenberg": 14
+      },
+      "avg_doc_length_chars": 675379.79,
+      "median_doc_length_chars": 495524.5,
+      "min_doc_length_chars": 19492,
+      "max_doc_length_chars": 3204460
+    },
+    "val": {
+      "num_documents": 1,
+      "total_characters": 840765,
+      "total_words": 161321,
+      "documents_per_source": {
+        "gutenberg": 1
+      },
+      "avg_doc_length_chars": 840765,
+      "median_doc_length_chars": 840765,
+      "min_doc_length_chars": 840765,
+      "max_doc_length_chars": 840765
+    },
+    "test": {}
+  },
+  "vocab_stats": {
+    "char": {
+      "vocab_size": 128,
+      "total_tokens": 9455317,
+      "avg_tokens_per_doc": 675379.79
+    }
+  },
+  "sequence_length_stats": {
+    "char": {
+      "count": 14,
+      "mean": 675379.79,
+      "median": 495524.5,
+      "stdev": 810009.18,
+      "min": 19492,
+      "max": 3204460,
+      "p50": 561853,
+      "p90": 1218168,
+      "p95": 3204460,
+      "p99": 3204460
+    }
+  }
+}

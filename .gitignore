@@ -1,0 +1,43 @@
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Datasets & Generated Data Files
+data/
+data_extra/
+data_combined/
+data_ultimate/
+assistant_data/
+*.txt
+*.json
+!stats.json
+
+# Model Checkpoints & Saved Weights
+checkpoints/
+checkpoints_ultimate/
+*.pt
+*.pth
+*.bin
+*.onnx
+
+# Logs & Diagnostics
+logs/
+*.log
+mem_log.txt
+
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / IDE Artifacts
+.DS_Store
+.vscode/
+.idea/
+
+# Virtual Environments
+venv/
+.venv/
+env/
