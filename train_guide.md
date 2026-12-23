@@ -73,7 +73,7 @@ Firstllm_Training/
 Your `ai-ml` environment is already configured. Activate it:
 
 ```bash
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh
+source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate ai-ml
 ```
 
@@ -116,7 +116,7 @@ pip install langdetect>=1.0.9  # Better language detection (optional)
 ### Quick Start (Gutenberg Books — No Downloads Required for Small Datasets)
 
 ```bash
-cd /home/sorbat30/Documents/Firstllm_Training
+cd Firstllm_Training
 
 python dataset_builder.py build \
     --sources gutenberg \
@@ -230,8 +230,8 @@ nvidia-smi
 
 ### Method 1: Direct Command
 ```bash
-cd /home/sorbat30/Documents/Firstllm_Training
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh && conda activate ai-ml
+cd Firstllm_Training
+conda activate ai-ml
 
 python main.py train \
     --train_file train.txt \
@@ -460,7 +460,7 @@ python dataset_builder.py build --sources gutenberg --output-dir . --tokenizer c
 ### ImportError: No module named 'datasets'
 **Fix**: Already installed in your env. Make sure conda env is activated:
 ```bash
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh && conda activate ai-ml
+conda activate ai-ml
 ```
 
 ### Training Loss Not Decreasing
@@ -505,7 +505,7 @@ source /home/sorbat30/miniconda3/etc/profile.d/conda.sh && conda activate ai-ml
 
 ```bash
 # Activate environment
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh && conda activate ai-ml
+conda activate ai-ml
 
 # Build dataset
 python dataset_builder.py build --sources gutenberg --output-dir . --tokenizer char

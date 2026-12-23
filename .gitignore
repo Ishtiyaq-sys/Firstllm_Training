@@ -11,6 +11,7 @@ data_combined/
 data_ultimate/
 assistant_data/
 *.txt
+!requirements.txt
 *.json
 !stats.json
 

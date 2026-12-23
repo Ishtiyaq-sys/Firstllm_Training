@@ -56,17 +56,26 @@
 pip install -r requirements.txt
 ```
 
+For GPU training, install the CUDA build of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/) first.
+
 ### 2. Dataset Construction & Pre-Tokenization
 ```bash
-# Build streaming instruction dataset from sources
+# Download, clean and tokenize TinyStories + WikiText-2 into ./data/train.txt and ./data/val.txt
 python dataset_builder.py build --sources tinystories wikitext2 --tokenizer char --output-dir ./data
 ```
 
 ### 3. Model Training
 ```bash
-# Pre-training / Fine-tuning with DeltaNet or FlashAttention
-python train.py train --scale 1m --mode instruct --train_file train_instruct.txt --val_file val_instruct.txt --use_deltanet
+# Pre-train the 1M preset on the dataset built above (CPU friendly, good for a first run)
+python train.py train --scale 1m --mode pretrain --train_file data/train.txt --val_file data/val.txt
+
+# Optional: build the instruction / agent-code mix, then fine-tune with DeltaNet attention
+python build_agent_code_dataset.py
+python train.py train --scale 1m --mode instruct \
+    --train_file data_combined/train_instruct.txt --val_file data_combined/val_instruct.txt --use_deltanet
 ```
+
+`run_train.sh` wraps longer runs with disk and VRAM checks and auto-restart; set `CONDA_ENV` if your environment is not called `ai-ml`.
 
 ### 4. Reinforcement Learning Alignment (GRPO / DPO)
 ```bash
@@ -82,8 +91,8 @@ python agentic_loop.py
 
 ### 6. Launch Reinforcement Learning Web Studio
 ```bash
-# Start the web assistant server
-python assistant/server.py --port 8081
+# Start the web assistant server (run from the repository root)
+python -m assistant.server --port 8081
 ```
 Open your browser to `http://localhost:8081/rl` to access the interactive RL alignment and agent studio.
 
@@ -124,4 +133,4 @@ The repository features an interactive web interface (served via `assistant/serv
 ---
 
 ## 📜 License
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](./LICENSE).
