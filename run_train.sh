@@ -6,15 +6,20 @@
 set -e # Exit on standard errors before entering the auto-restart loop
 
 # Move to the workspace directory
-cd "/home/sorbat30/Documents/Firstllm_Training"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================================="
 echo " Starting Pre-Launch Safety Checks..."
 echo "=========================================================="
 
 # 1. Environment Activation
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh
-conda activate ai-ml
+# Activate the Conda environment if Conda is available (override with CONDA_ENV)
+CONDA_ENV="${CONDA_ENV:-ai-ml}"
+if command -v conda >/dev/null 2>&1; then
+    # shellcheck disable=SC1091
+    source "$(conda info --base)/etc/profile.d/conda.sh"
+    conda activate "$CONDA_ENV" || echo "Conda env '$CONDA_ENV' not found; using the current Python."
+fi
 
 # 2. Disk Space Check (Requires at least 10GB free for safety)
 FREE_DISK_GB=$(df -BG . | awk 'NR==2 {print $4}' | sed 's/G//')

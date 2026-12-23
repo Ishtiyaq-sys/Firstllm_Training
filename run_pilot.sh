@@ -4,11 +4,16 @@
 # =============================================================================
 
 # Move to the workspace directory
-cd "/home/sorbat30/Documents/Firstllm_Training"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Activate Conda Environment
-source /home/sorbat30/miniconda3/etc/profile.d/conda.sh
-conda activate ai-ml
+# Activate the Conda environment if Conda is available (override with CONDA_ENV)
+CONDA_ENV="${CONDA_ENV:-ai-ml}"
+if command -v conda >/dev/null 2>&1; then
+    # shellcheck disable=SC1091
+    source "$(conda info --base)/etc/profile.d/conda.sh"
+    conda activate "$CONDA_ENV" || echo "Conda env '$CONDA_ENV' not found; using the current Python."
+fi
 
 # Prevent CUDA VRAM fragmentation (RTX 3050 Laptop)
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True

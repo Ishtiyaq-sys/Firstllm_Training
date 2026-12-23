@@ -1,3 +1,4 @@
+import argparse
 import http.server
 import socketserver
 import json
@@ -28,6 +29,7 @@ tools = ToolRegistry()
 planner = AssistantPlanner(llm, memory, rag, tools)
 
 PORT = 8080
+HOST = "127.0.0.1"  # the agent can run tools and shell commands, so stay on localhost by default
 UI_DIR = Path(__file__).resolve().parent / "ui"
 UI_DIR.mkdir(exist_ok=True)
 
@@ -256,11 +258,12 @@ class AssistantHTTPHandler(http.server.BaseHTTPRequestHandler):
 def run_server():
     global PORT
     port = PORT
+    host = HOST
     max_tries = 20
     httpd = None
     for attempt in range(max_tries):
         try:
-            server_address = ('', port)
+            server_address = (host, port)
             socketserver.TCPServer.allow_reuse_address = True
             httpd = socketserver.TCPServer(server_address, AssistantHTTPHandler)
             PORT = port
@@ -277,7 +280,7 @@ def run_server():
         sys.exit(1)
 
     print(f"\n========================================================")
-    print(f"🚀 LOCAL AI OPERATING SYSTEM READY ON http://localhost:{PORT}")
+    print(f"🚀 LOCAL AI OPERATING SYSTEM READY ON http://{host if host not in ('', '0.0.0.0') else 'localhost'}:{PORT}")
     print(f"========================================================\n")
     try:
         httpd.serve_forever()
@@ -286,4 +289,10 @@ def run_server():
         httpd.server_close()
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Firstllm assistant and RL Studio web server")
+    parser.add_argument("--port", type=int, default=PORT, help="port to listen on (default: %(default)s)")
+    parser.add_argument("--host", default=HOST,
+                        help="interface to bind (default: %(default)s; use 0.0.0.0 only on a trusted network)")
+    args = parser.parse_args()
+    PORT, HOST = args.port, args.host
     run_server()
